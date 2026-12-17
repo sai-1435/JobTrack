@@ -83,6 +83,7 @@ JobTrack/
 │   │   └── validators.js           # Request payload validators
 │   ├── .env.example
 │   ├── package.json
+│   ├── sample.test.js              # Integration smoke test (node:test)
 │   └── server.js
 ├── frontend/
 │   ├── public/
@@ -108,7 +109,7 @@ JobTrack/
 ├── docs/
 │   ├── CODE0_USAGE.md              # Planned Code0 AI investigation activities
 │   └── TESTING.md                  # 18-scenario testing report
-├── screenshots/                    # Reserved for application screenshots
+├── screenshots/                    # Application UI screenshots
 ├── .gitignore
 └── README.md
 ```
@@ -133,7 +134,7 @@ JobTrack/
 ## Environment Variable Setup
 
 ### Backend (`backend/.env`)
-Copy [backend/.env.example](file:///Users/cherry/.gemini/antigravity/scratch/JobTrack/backend/.env.example) to `backend/.env` and configure:
+Copy [backend/.env.example](backend/.env.example) to `backend/.env` and configure:
 
 ```env
 PORT=5001
@@ -146,7 +147,7 @@ CLIENT_URL=http://localhost:5173
 > **Note:** Port `5001` is used by default to avoid macOS AirPlay Receiver conflicts on port `5000`. Never commit `.env` files or real credentials.
 
 ### Frontend (`frontend/.env`)
-Copy [frontend/.env.example](file:///Users/cherry/.gemini/antigravity/scratch/JobTrack/frontend/.env.example) to `frontend/.env`:
+Copy [frontend/.env.example](frontend/.env.example) to `frontend/.env`:
 
 ```env
 VITE_API_URL=http://localhost:5001/api
@@ -221,19 +222,25 @@ npm run build
 
 ## Testing & Code0 Documentation
 
-- **Testing Report:** See [docs/TESTING.md](file:///Users/cherry/.gemini/antigravity/scratch/JobTrack/docs/TESTING.md) for all 18 test scenarios, HTTP status codes, and known limitations.
-- **Code0 Usage Plan:** See [docs/CODE0_USAGE.md](file:///Users/cherry/.gemini/antigravity/scratch/JobTrack/docs/CODE0_USAGE.md) for the 5 planned Code0 exploration and debugging activities.
+- **Testing Report:** See [docs/TESTING.md](docs/TESTING.md) for all 18 test scenarios, HTTP status codes, and known limitations.
+- **Sample Integration Test:** With the backend running (`npm start`), execute `node --test backend/sample.test.js` to verify user registration, job creation, retrieval, and cleanup against MongoDB Atlas.
+- **Code0 Usage Plan:** See [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md) for the 5 planned Code0 exploration and debugging activities.
 
 ---
 
 ## Screenshots
 
-Screenshots have not been captured yet. After launching the application locally at `http://localhost:5173`, save UI screenshots to `screenshots/` and link them below:
+### Dashboard Overview
+![JobTrack Dashboard](screenshots/dashboard.jpg)
 
-- `screenshots/landing-page.png` *(placeholder)*
-- `screenshots/dashboard.png` *(placeholder)*
-- `screenshots/applications-list.png` *(placeholder)*
-- `screenshots/add-edit-application.png` *(placeholder)*
+### Job Applications Management
+![JobTrack Applications](screenshots/applications.jpg)
+
+### Add Job Application Form
+![JobTrack Add Application](screenshots/add-application.jpg)
+
+### User Profile & Account
+![JobTrack Profile](screenshots/profile.jpg)
 
 ---
 
