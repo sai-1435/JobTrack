@@ -2,6 +2,54 @@ import { APPLICATION_STATUSES, JOB_TYPES } from './constants.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_REGEX = /^https?:\/\/.+/i;
+const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_TIMESTAMP_REGEX =
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z|([+-])(\d{2}):(\d{2}))$/i;
+
+const isValidCalendarParts = (year, month, day) => {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const probe = new Date(Date.UTC(year, month - 1, day));
+  return (
+    probe.getUTCFullYear() === year &&
+    probe.getUTCMonth() === month - 1 &&
+    probe.getUTCDate() === day
+  );
+};
+
+export const isValidDateInput = (value) => {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+
+  const dateOnlyMatch = trimmed.match(DATE_ONLY_REGEX);
+  if (dateOnlyMatch) {
+    return isValidCalendarParts(
+      Number(dateOnlyMatch[1]),
+      Number(dateOnlyMatch[2]),
+      Number(dateOnlyMatch[3])
+    );
+  }
+
+  const isoMatch = trimmed.match(ISO_TIMESTAMP_REGEX);
+  if (!isoMatch) return false;
+
+  const year = Number(isoMatch[1]);
+  const month = Number(isoMatch[2]);
+  const day = Number(isoMatch[3]);
+  const hour = Number(isoMatch[4]);
+  const minute = Number(isoMatch[5]);
+  const second = Number(isoMatch[6]);
+
+  if (!isValidCalendarParts(year, month, day)) return false;
+  if (hour > 23 || minute > 59 || second > 59) return false;
+
+  if (isoMatch[8].toUpperCase() !== 'Z') {
+    const tzHour = Number(isoMatch[10]);
+    const tzMinute = Number(isoMatch[11]);
+    if (tzHour > 23 || tzMinute > 59) return false;
+  }
+
+  return !Number.isNaN(new Date(trimmed).getTime());
+};
 
 export const validateRegisterForm = ({ name, email, password, confirmPassword }) => {
   const errors = {};
@@ -58,7 +106,7 @@ export const validateJobForm = (values) => {
 
   if (!values.applicationDate) {
     errors.applicationDate = 'Application date is required.';
-  } else if (Number.isNaN(new Date(values.applicationDate).getTime())) {
+  } else if (!isValidDateInput(values.applicationDate)) {
     errors.applicationDate = 'Please provide a valid application date.';
   }
 
@@ -74,7 +122,7 @@ export const validateJobForm = (values) => {
     errors.jobUrl = 'Job URL must start with http:// or https://';
   }
 
-  if (values.interviewDate && Number.isNaN(new Date(values.interviewDate).getTime())) {
+  if (values.interviewDate && !isValidDateInput(values.interviewDate)) {
     errors.interviewDate = 'Please provide a valid interview date.';
   }
 

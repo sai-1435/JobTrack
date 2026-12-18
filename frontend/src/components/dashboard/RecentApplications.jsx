@@ -57,7 +57,7 @@ export default function RecentApplications({ applications = [] }) {
                       {app.location}
                     </span>
                   ) : null}
-                  <span>Applied {formatDate(app.applicationDate)}</span>
+                  <span>Applied {formatDate(app.applicationDate, { utc: true })}</span>
                 </div>
               </div>
 

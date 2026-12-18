@@ -73,7 +73,7 @@ export default function ApplicationTable({
                   ) : null}
                 </td>
                 <td className="px-5 py-4 text-sm text-slate-600 whitespace-nowrap">
-                  {formatDate(job.applicationDate)}
+                  {formatDate(job.applicationDate, { utc: true })}
                 </td>
                 <td className="px-5 py-4 whitespace-nowrap">
                   <StatusBadge status={job.status} />
@@ -128,7 +128,7 @@ export default function ApplicationTable({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
               <span>{job.jobType}</span>
               {job.location ? <span>{job.location}</span> : null}
-              <span>Applied {formatDate(job.applicationDate)}</span>
+              <span>Applied {formatDate(job.applicationDate, { utc: true })}</span>
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-1">

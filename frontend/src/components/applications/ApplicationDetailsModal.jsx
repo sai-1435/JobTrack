@@ -81,14 +81,14 @@ export default function ApplicationDetailsModal({
               <Calendar className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
               <span>
                 <span className="text-slate-500">Applied:</span>{' '}
-                {formatDate(job.applicationDate)}
+                {formatDate(job.applicationDate, { utc: true })}
               </span>
             </div>
             <div className="flex items-center gap-2.5 text-slate-700">
               <Calendar className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
               <span>
                 <span className="text-slate-500">Interview:</span>{' '}
-                {job.interviewDate ? formatDate(job.interviewDate) : 'Not scheduled'}
+                {job.interviewDate ? formatDate(job.interviewDate, { utc: true }) : 'Not scheduled'}
               </span>
             </div>
             {job.salaryRange ? (

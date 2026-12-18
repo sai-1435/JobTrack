@@ -5,6 +5,11 @@ const URL_REGEX = /^https?:\/\/.+/i;
 export const APPLICATION_STATUSES = ['Applied', 'Interview', 'Rejected', 'Offered'];
 export const JOB_TYPES = ['Full-time', 'Part-time', 'Internship', 'Remote', 'Contract'];
 
+const getDefaultUtcDate = () => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+};
+
 const jobApplicationSchema = new mongoose.Schema(
   {
     user: {
@@ -35,7 +40,7 @@ const jobApplicationSchema = new mongoose.Schema(
     applicationDate: {
       type: Date,
       required: [true, 'Application date is required'],
-      default: Date.now,
+      default: getDefaultUtcDate,
     },
     status: {
       type: String,

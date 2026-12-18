@@ -4,7 +4,7 @@ import { Loader2, Save } from 'lucide-react';
 import FormInput from '../common/FormInput';
 import ErrorMessage from '../common/ErrorMessage';
 import { APPLICATION_STATUSES, JOB_TYPES } from '../../utils/constants';
-import { toDateInputValue } from '../../utils/formatters';
+import { getTodayDateInputValue, toDateInputValue } from '../../utils/formatters';
 import { validateJobForm } from '../../utils/validators';
 
 export default function ApplicationForm({
@@ -21,7 +21,7 @@ export default function ApplicationForm({
     jobType: initialValues.jobType || 'Full-time',
     applicationDate:
       toDateInputValue(initialValues.applicationDate) ||
-      toDateInputValue(new Date()),
+      getTodayDateInputValue(),
     status: initialValues.status || 'Applied',
     jobUrl: initialValues.jobUrl || '',
     salaryRange: initialValues.salaryRange || '',
