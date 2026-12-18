@@ -38,10 +38,17 @@ export function AuthProvider({ children }) {
       setUser(data.user);
       setToken(activeToken);
       return data.user;
-    } catch {
-      clearStoredToken();
-      setToken(null);
-      setUser(null);
+    } catch (error) {
+      if (error.response?.status === 401) {
+        // The API response interceptor in api.js is the single source of
+        // truth for HTTP 401 cleanup. It already cleared the token and
+        // called the unauthorizedHandler (which resets AuthContext state).
+        // Return null to signal unauthenticated; do not re-clear here.
+        return null;
+      }
+      // For all other errors (network, timeout, 403, 500, 503) preserve the
+      // stored JWT and existing user state so the session is not lost during
+      // transient backend failures.
       return null;
     } finally {
       setLoading(false);
