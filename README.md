@@ -1,141 +1,163 @@
 # JobTrack — Job Application Tracking System
 
-JobTrack is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) web application built to help students, fresh graduates, and job seekers centralize, track, and analyze their job applications in one clean SaaS workspace.
+JobTrack is a full-stack **MERN** (MongoDB, Express.js, React, Node.js) web application for centralizing, managing, and analyzing job applications in a single authenticated workspace.
+
+- **GitHub Repository:** [https://github.com/sai-1435/JobTrack](https://github.com/sai-1435/JobTrack)
+- **Live Frontend (Vercel):** [https://jobtrac-smoky.vercel.app](https://jobtrac-smoky.vercel.app)
+- **Live Backend (Render):** [https://jobtrack-sa2c.onrender.com](https://jobtrack-sa2c.onrender.com)
+- **Backend Health Endpoint:** [https://jobtrack-sa2c.onrender.com/api/health](https://jobtrack-sa2c.onrender.com/api/health)
 
 ---
 
-## Problem Statement
+## 1. Project Overview
 
-Job seekers frequently apply to dozens of companies across job boards, referrals, and career portals, making it difficult to remember application dates, job descriptions, interview timelines, and current statuses. Spreadsheets quickly become messy and lack real-time progress insights.
-
-## Project Objectives
-
-- Provide a secure, multi-user authentication system using JWT and bcrypt password hashing.
-- Enable full CRUD management for job applications with strict per-user data isolation.
-- Offer live dashboard analytics (status breakdowns, monthly application trends, and recent submissions) backed by MongoDB aggregations.
-- Deliver fast search, status/job-type filtering, date sorting, and pagination in a responsive, accessible React interface.
+- **What JobTrack does:** Provides a multi-user SaaS-style workspace to log job applications, track pipeline stages (`Applied`, `Interview`, `Offered`, `Rejected`), schedule interview dates, store job posting URLs and prep notes, and monitor search progress via live dashboard charts.
+- **Problem it solves:** Job seekers applying across multiple job boards, referrals, and career portals often rely on ad-hoc spreadsheets and scattered email threads, making it easy to lose application dates, job descriptions, or status history and difficult to measure progress over time.
+- **Intended users:** Students, fresh graduates, and active job seekers managing concurrent applications across internships, full-time, part-time, remote, and contract roles.
+- **Key value:** Combines strict per-user data isolation, dual client/server validation, fast search/filtering/sorting/pagination, and real-time MongoDB aggregation analytics in one responsive React interface.
 
 ---
 
-## Key Features
+## 2. Implemented Features
 
-- **Authentication & Session Persistence:** Registration, login, logout, protected/public routes, and automatic session restoration on refresh via `GET /api/auth/me`.
-- **Dashboard Analytics:** Live summary cards (Total, Applied, Interviews, Offered, Rejected), Recharts status distribution donut chart, 6-month activity bar chart, and recent applications feed.
-- **Job Application Management (CRUD):** Create, view details modal, edit, and delete (with confirmation modal) applications including company name, job title, location, job type, application date, status, job URL, salary range, interview date, description, and notes.
-- **Search, Filter, Sort & Pagination:** Debounced search by company or job title, filters by status and job type, sorting by application date (newest/oldest), and paginated results.
-- **Responsive SaaS UI:** Desktop fixed sidebar, mobile slide-over drawer, top navbar, toast notifications, loading spinners, empty states, and a profile overview page.
+Only features verified directly in the current codebase are listed below:
+
+- **User Registration & Login:** Public registration (`POST /api/auth/register`) and login (`POST /api/auth/login`) with client-side and server-side validation, `bcryptjs` password hashing, duplicate email protection (`409 Conflict`), and `accountStatus === 'active'` enforcement.
+- **JWT Authentication & Protected Routes:**
+  - Frontend route guards (`ProtectedRoute` and `PublicRoute`) manage redirects between public auth screens and authenticated workspace routes (`/dashboard`, `/applications`, `/applications/new`, `/applications/:id/edit`, `/profile`).
+  - Backend `protect` middleware validates `Authorization: Bearer <token>`, verifies database readiness, and attaches the authenticated `User` (excluding `password`) to `req.user`.
+- **Job Application Management (CRUD):** Create, view in a keyboard-accessible details modal (`ApplicationDetailsModal`), edit, and delete (with `ConfirmationModal`) job applications containing `companyName`, `jobTitle`, `location`, `jobType`, `applicationDate`, `status`, `jobUrl`, `salaryRange`, `interviewDate`, `description`, and `notes`.
+- **Dashboard & Application Statistics:** Live summary cards (`Total`, `Applied`, `Interviews`, `Offered`, `Rejected`) that link directly to filtered views, a Recharts status distribution donut chart, a 6-month monthly application activity bar chart, and a feed of the 5 most recent applications backed by MongoDB aggregations (`GET /api/dashboard/stats`).
+- **Search, Filtering, Sorting & Pagination:**
+  - Debounced (`300ms`) search by `companyName` or `jobTitle` with server-side regex escaping.
+  - Filtering by `status` and `jobType`.
+  - Sorting by `applicationDate` (`Newest First` / `Oldest First` in UI; backend also permits `createdAt` and `companyName` via `sortBy`).
+  - URL search parameter synchronization (`useSearchParams`) and server-backed pagination (`limit=8` in the UI, capped at `100` on the backend).
+- **Profile Overview (Read-Only):** Displays the authenticated user's name, email, avatar/initial, `accountStatus`, `createdAt` ("Member Since"), total/interview application counts, and logout button. *Profile editing and password changes are not yet implemented.*
+- **Form Validation & Error Handling:** Field-level validation on both client and server (`frontend/src/utils/validators.js` and `backend/utils/validators.js`), strict calendar/ISO date validation, toast notifications (`ToastContext`), and centralized Express error mapping (`400`, `401`, `403`, `404`, `409`, `500`, and `503`).
+- **Session Persistence & Authentication Error Handling:**
+  - JWTs are stored in `localStorage` (`jobtrack_token`) and restored on app load via `GET /api/auth/me`.
+  - The Axios response interceptor ([frontend/src/services/api.js](frontend/src/services/api.js)) acts as the single source of truth for `401` cleanup—clearing the stored token and triggering `unauthorizedHandler` only on `401` responses from non-login/register endpoints—while generating user-friendly error messages for network failures.
+  - In [frontend/src/context/AuthContext.jsx](frontend/src/context/AuthContext.jsx), `getCurrentUser` defers `401` token cleanup to `api.js` and preserves the stored JWT and existing user state across transient non-`401` errors (network failures, timeouts, `403`, `500`, `503`).
 
 ---
 
-## Technology Stack
+## 3. Technology Stack
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend** | React 18, Vite, JavaScript, Tailwind CSS v4, React Router DOM v7, Axios, Recharts, Lucide React |
-| **Backend** | Node.js, Express.js, REST APIs, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, `dotenv`, `cors` |
-| **Database** | MongoDB Atlas, Mongoose ODM |
+Versions reflect the declarations in [frontend/package.json](frontend/package.json) and [backend/package.json](backend/package.json) (with resolved lockfile versions noted):
+
+| Layer | Technology | Declared Version (`package.json`) | Lockfile Version | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| **Frontend UI** | React (`react`, `react-dom`) | `^18.3.1` | `18.3.1` | Component-based SPA UI |
+| **Routing** | `react-router-dom` | `^7.1.1` | `7.18.8` | Client-side routing & route guards |
+| **Build Tool** | Vite (`vite`, `@vitejs/plugin-react`) | `^6.0.7` / `^4.3.4` | `6.4.6` / `4.7.0` | Dev server & production bundling |
+| **Styling** | Tailwind CSS (`tailwindcss`, `@tailwindcss/vite`) | `^4.0.0` | `4.3.5` | Utility-first responsive styling |
+| **HTTP Client** | Axios (`axios`) | `^1.7.9` | `1.22.0` | REST API calls & JWT/error interceptors |
+| **Charts & Icons** | `recharts`, `lucide-react` | `^2.15.0`, `^0.469.0` | `2.15.4`, `0.469.0` | Dashboard charts & UI icons |
+| **Backend Runtime** | Node.js & Express (`express`) | `^4.21.2` | `4.22.3` | ESM REST API server |
+| **Database & ODM** | MongoDB Atlas & Mongoose (`mongoose`) | `^8.9.5` | `8.24.15` | Document persistence & aggregations |
+| **Auth & Security** | `jsonwebtoken`, `bcryptjs`, `cors`, `dotenv` | `^9.0.2`, `^2.4.3`, `^2.8.5`, `^16.4.7` | `9.0.3`, `2.4.3`, `2.8.6`, `16.6.1` | JWT signing/verification, password hashing, CORS, env config |
 
 ---
 
-## System Architecture
+## 4. Architecture
 
-```text
-React + Vite Frontend (http://localhost:5173)
-  │  Axios + JWT Bearer Interceptor (frontend/src/services/api.js)
-  ▼
-Express REST API (http://localhost:5001)
-  ├─ Security Headers, CORS, JSON Body Limit (100kb)
-  ├─ Routes: /api/health, /api/auth, /api/jobs, /api/dashboard
-  ├─ Middleware: protect (JWT), requireDbConnection, validateObjectId, errorHandler
-  ▼
-MongoDB Atlas (Database: vrukart_db)
-  ├─ users collection (indexed unique email, bcrypt-hashed passwords)
-  └─ jobapplications collection (user ObjectId ref, compound query/aggregation indexes)
+### System Overview
+
+```mermaid
+flowchart LR
+  User["Browser Client (React 18 + Vite SPA)"]
+  ApiClient["Axios Client (services/api.js + Bearer JWT)"]
+  Express["Express REST API (backend/server.js)"]
+  Middleware["Middleware (CORS, protect JWT, requireDbConnection, validateObjectId, errorHandler)"]
+  Controllers["Controllers (auth, jobs, dashboard)"]
+  Mongo["MongoDB Atlas (vrukart_db: users, jobapplications)"]
+
+  User --> ApiClient
+  ApiClient -->|"HTTPS JSON + Authorization: Bearer"| Express
+  Express --> Middleware
+  Middleware --> Controllers
+  Controllers -->|"Mongoose ODM & Aggregations"| Mongo
 ```
 
+### Frontend Architecture
+- **Entry & Providers:** [frontend/src/main.jsx](frontend/src/main.jsx) wraps `<App />` in `BrowserRouter`, `AuthProvider`, and `ToastProvider`.
+- **Routing & Layouts:** [frontend/src/App.jsx](frontend/src/App.jsx) separates public routes (`LandingPage`, `LoginPage`, `RegisterPage` via `PublicRoute`) from authenticated routes (`DashboardPage`, `ApplicationsPage`, `AddApplicationPage`, `EditApplicationPage`, `ProfilePage` via `ProtectedRoute` and `MainLayout`).
+- **Component Organization:**
+  - `components/common/`: `Sidebar` (desktop fixed sidebar + mobile drawer), `Navbar`, `FormInput`, `StatusBadge`, `ConfirmationModal`, `LoadingSpinner`, `EmptyState`, `ErrorMessage`, `ProtectedRoute`, `PublicRoute`.
+  - `components/dashboard/`: `DashboardCards`, `StatusDistributionChart`, `MonthlyActivityChart`, `RecentApplications`.
+  - `components/applications/`: `SearchBar`, `FilterDropdown`, `ApplicationTable` (desktop table + mobile cards), `ApplicationDetailsModal`, `ApplicationForm`.
+- **API Communication:** [frontend/src/services/api.js](frontend/src/services/api.js) configures an Axios client with `VITE_API_URL` (defaulting to `http://localhost:5001/api`), a `10000ms` timeout, a request interceptor that injects `Authorization: Bearer <token>`, and a response interceptor for `401` handling and friendly error messages. Feature-specific modules (`authService.js`, `jobService.js`, `dashboardService.js`) sit on top of `api.js`.
+
+### Backend Architecture
+- **Server & Hardening ([backend/server.js](backend/server.js)):** Disables `X-Powered-By`, sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: strict-origin-when-cross-origin`, enforces a comma-separated `CLIENT_URL` CORS allowlist, caps JSON bodies at `100kb`, exposes `GET /api/health`, mounts `/api/auth`, `/api/jobs`, and `/api/dashboard`, and ends with `notFound` and `errorHandler`.
+- **Middleware Pipeline:**
+  - `protect` ([backend/middleware/authMiddleware.js](backend/middleware/authMiddleware.js)): Verifies the Bearer JWT, validates `decoded.id` as a MongoDB `ObjectId`, checks `mongoose.connection.readyState === 1` (`503` if disconnected), fetches the user (`-password`), and requires `accountStatus === 'active'`.
+  - `requireDbConnection` ([backend/middleware/dbMiddleware.js](backend/middleware/dbMiddleware.js)): Returns `503` if MongoDB is disconnected.
+  - `validateObjectId` ([backend/middleware/validateObjectId.js](backend/middleware/validateObjectId.js)): Returns `400` if `:id` is not a valid `ObjectId`.
+  - `errorHandler` ([backend/middleware/errorMiddleware.js](backend/middleware/errorMiddleware.js)): Normalizes malformed JSON, Mongoose `ValidationError`, `CastError`, duplicate key (`11000` -> `409`), JWT errors (`401`), and `500` responses (hiding error internals when `NODE_ENV === 'production'`).
+- **Models & Storage:**
+  - `User` ([backend/models/User.js](backend/models/User.js)): Stores `name`, unique lowercase `email`, `password` (`select: false`, hashed on save with `bcryptjs` salt rounds `10`), optional `profileImage` URL, and `accountStatus` (`active`, `inactive`, `suspended`). Strips `password` and `__v` in `toJSON`.
+  - `JobApplication` ([backend/models/JobApplication.js](backend/models/JobApplication.js)): References `User` via `user` (`ObjectId`) and stores application metadata with compound indexes `{ user: 1, applicationDate: -1 }`, `{ user: 1, status: 1 }`, `{ user: 1, jobType: 1 }`, and `{ user: 1, companyName: 1, jobTitle: 1 }`.
+- **Ownership Validation:** `getJobs` and `getDashboardStats` filter all queries/aggregations by `req.user._id`. Single-item endpoints (`GET/PUT/DELETE /api/jobs/:id`) call `findOwnedJob` in [backend/controllers/jobController.js](backend/controllers/jobController.js), returning `404` if missing and `403 Forbidden` if `job.user` does not match `req.user._id`.
+
+### API Endpoints
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Public | Server status and MongoDB connection state (`status`, `dbName`) |
+| `POST` | `/api/auth/register` | Public | Register user (`name`, `email`, `password`, optional `confirmPassword`) and return JWT + user |
+| `POST` | `/api/auth/login` | Public | Authenticate user (`email`, `password`) and return JWT + user |
+| `GET` | `/api/auth/me` | Private | Return currently authenticated user profile |
+| `POST` | `/api/jobs` | Private | Create a job application owned by `req.user._id` |
+| `GET` | `/api/jobs` | Private | List owned applications (`search`, `status`, `jobType`, `sortBy`, `order`, `page`, `limit`) |
+| `GET` | `/api/jobs/:id` | Private | Retrieve a single owned application |
+| `PUT` | `/api/jobs/:id` | Private | Update an owned application |
+| `DELETE` | `/api/jobs/:id` | Private | Delete an owned application |
+| `GET` | `/api/dashboard/stats` | Private | Return summary counts, status/job-type distributions, 6-month activity, and 5 recent applications |
+
 ---
 
-## Project Folder Structure
+## 5. Live Deployment
 
-```text
-JobTrack/
-├── backend/
-│   ├── config/
-│   │   └── db.js                   # MongoDB Atlas connection & status helper
-│   ├── controllers/
-│   │   ├── authController.js       # Register, login, current user handlers
-│   │   ├── dashboardController.js  # MongoDB aggregation stats
-│   │   └── jobController.js        # Job CRUD, search, filter, sort, pagination
-│   ├── middleware/
-│   │   ├── authMiddleware.js       # JWT Bearer verification
-│   │   ├── dbMiddleware.js         # 503 guard when DB is unavailable
-│   │   ├── errorMiddleware.js      # 404 & centralized error mapping
-│   │   └── validateObjectId.js     # MongoDB ObjectId validation
-│   ├── models/
-│   │   ├── User.js                 # User schema + bcrypt pre-save hook
-│   │   └── JobApplication.js       # JobApplication schema + compound indexes
-│   ├── routes/
-│   │   ├── authRoutes.js
-│   │   ├── dashboardRoutes.js
-│   │   └── jobRoutes.js
-│   ├── utils/
-│   │   ├── generateToken.js        # JWT signing helper
-│   │   └── validators.js           # Request payload validators
-│   ├── .env.example
-│   ├── package.json
-│   ├── sample.test.js              # Integration smoke test (node:test)
-│   └── server.js
-├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   │   ├── applications/       # Form, Table, SearchBar, FilterDropdown, DetailsModal
-│   │   │   ├── common/             # Sidebar, Navbar, StatusBadge, Modal, Spinner, Guards
-│   │   │   └── dashboard/          # Summary Cards, Recharts Charts, RecentApplications
-│   │   ├── context/                # AuthContext, ToastContext
-│   │   ├── hooks/                  # useAuth, useDebounce
-│   │   ├── layouts/                # AuthLayout, MainLayout
-│   │   ├── pages/                  # Landing, Register, Login, Dashboard, Applications, Add/Edit, Profile, 404
-│   │   ├── services/               # api.js, authService.js, jobService.js, dashboardService.js
-│   │   ├── utils/                  # constants.js, formatters.js, validators.js
-│   │   ├── App.jsx
-│   │   ├── index.css
-│   │   └── main.jsx
-│   ├── .env.example
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js
-├── docs/
-│   ├── CODE0_USAGE.md              # Planned Code0 AI investigation activities
-│   └── TESTING.md                  # 18-scenario testing report
-├── screenshots/                    # Application UI screenshots
-├── .gitignore
-└── README.md
+| Component | Platform | URL |
+| :--- | :--- | :--- |
+| **Frontend (React + Vite)** | Vercel | [https://jobtrac-smoky.vercel.app](https://jobtrac-smoky.vercel.app) |
+| **Backend (Express REST API)** | Render | [https://jobtrack-sa2c.onrender.com](https://jobtrack-sa2c.onrender.com) |
+| **Health Check** | Render | [https://jobtrack-sa2c.onrender.com/api/health](https://jobtrack-sa2c.onrender.com/api/health) |
+| **Database** | MongoDB Atlas | Hosted cluster (`vrukart_db`, connection via `MONGO_URI`) |
+
+- The frontend on Vercel communicates with the Render API via `VITE_API_URL`.
+- The Render backend connects to MongoDB Atlas (`vrukart_db`) and restricts browser CORS origins using `CLIENT_URL`.
+- All `.env` files are excluded via [.gitignore](.gitignore); no database credentials, JWT secrets, or live environment values are committed to the repository.
+
+---
+
+## 6. Local Installation and Setup
+
+### Prerequisites
+- **Node.js** (v18+ with built-in `node:test`; verified on `v26.15.0`) and **npm**
+- A **MongoDB Atlas** cluster (or compatible MongoDB instance) with network access enabled for your machine
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/sai-1435/JobTrack.git
+cd JobTrack
 ```
 
----
+### 2. Install Dependencies
+```bash
+cd backend
+npm install
 
-## Prerequisites
+cd ../frontend
+npm install
+```
 
-- **Node.js** v18+ (tested on Node `v26.15.0`) and **npm**
-- A **MongoDB Atlas** cluster (or local MongoDB instance)
+### 3. Configure Environment Variables
 
----
-
-## MongoDB Atlas Configuration
-
-1. Create a cluster and database user in MongoDB Atlas.
-2. Under **Network Access**, allow your development IP address (or `0.0.0.0/0` for local testing).
-3. Obtain your `mongodb+srv://` connection string and target the `vrukart_db` database.
-
----
-
-## Environment Variable Setup
-
-### Backend (`backend/.env`)
-Copy [backend/.env.example](backend/.env.example) to `backend/.env` and configure:
-
+#### Backend (`backend/.env`)
+Copy [backend/.env.example](backend/.env.example) to `backend/.env` and replace placeholder values with your own credentials:
 ```env
 PORT=5001
 MONGO_URI=mongodb+srv://<db_username>:<db_password>@<cluster-host>/vrukart_db?retryWrites=true&w=majority
@@ -143,92 +165,121 @@ MONGO_DB_NAME=vrukart_db
 JWT_SECRET=replace_with_a_strong_random_secret
 CLIENT_URL=http://localhost:5173
 ```
+- `PORT`: Backend HTTP port (defaults to `5001` in `server.js` to avoid macOS AirPlay conflicts on `5000`).
+- `MONGO_URI` & `MONGO_DB_NAME`: MongoDB Atlas connection string and target database name (`vrukart_db` default in [backend/config/db.js](backend/config/db.js)).
+- `JWT_SECRET`: Secret key used to sign and verify JWTs. [backend/utils/generateToken.js](backend/utils/generateToken.js) explicitly rejects missing or placeholder values (`replace_with_a_strong_random_secret`).
+- `JWT_EXPIRES_IN` *(optional)*: Token lifetime supported by `generateToken.js` (defaults to `7d` if unset).
+- `CLIENT_URL`: Comma-separated list of allowed CORS origins (defaults to `http://localhost:5173`).
 
-> **Note:** Port `5001` is used by default to avoid macOS AirPlay Receiver conflicts on port `5000`. Never commit `.env` files or real credentials.
-
-### Frontend (`frontend/.env`)
+#### Frontend (`frontend/.env`)
 Copy [frontend/.env.example](frontend/.env.example) to `frontend/.env`:
-
 ```env
 VITE_API_URL=http://localhost:5001/api
 ```
 
----
+### 4. Start the Application Locally
 
-## Installation & Execution
-
-### 1. Backend Setup
+Start the backend (from `backend/`):
 ```bash
 cd backend
-npm install
-npm run dev    # or: npm start
+npm run dev    # node --watch server.js (or: npm start)
 ```
-The API server starts on `http://localhost:5001` and verifies the MongoDB connection on boot.
 
-### 2. Frontend Setup
+Start the frontend (in a separate terminal, from `frontend/`):
 ```bash
 cd frontend
-npm install
-npm run dev
+npm run dev    # vite on http://localhost:5173
 ```
-The Vite dev server starts on `http://localhost:5173`.
 
-To build the frontend for production:
+### 5. Run Tests & Build for Production
+
+Run unit tests (from repository root):
+```bash
+node --test backend/utils/dateValidation.test.js frontend/src/utils/formatters.test.js
+```
+
+Run the backend API integration smoke test (requires backend running at `http://localhost:5001` and valid Atlas credentials in `backend/.env`):
+```bash
+node --test backend/sample.test.js
+```
+
+Build and preview the frontend for production (from `frontend/`):
 ```bash
 cd frontend
 npm run build
+npm run preview
 ```
 
 ---
 
-## API Documentation
+## 7. Testing and Verification
 
-### Health Check
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Public | Returns server status and current database connection status |
+JobTrack uses Node's built-in `node:test` runner alongside manual verification and documented integration scenarios. Full automated test coverage is **not** claimed—key distinctions are below:
 
-### Authentication
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register with `name`, `email`, `password` (`confirmPassword` optional); returns JWT + user |
-| `POST` | `/api/auth/login` | Public | Authenticate with `email` and `password`; returns JWT + user |
-| `GET` | `/api/auth/me` | Private | Returns authenticated user's profile (requires `Bearer <token>`) |
+### Automated Unit Tests (Checked In & Verified)
+Executed with `node --test backend/utils/dateValidation.test.js frontend/src/utils/formatters.test.js` (**9/9 passing**):
+- [backend/utils/dateValidation.test.js](backend/utils/dateValidation.test.js) (3 tests): Verifies `validateJobApplicationInput` rejects impossible calendar dates and malformed timestamps, confirms agreement with frontend `validateJobForm`, and verifies `JobApplication` defaults omitted `applicationDate` to UTC midnight.
+- [frontend/src/utils/formatters.test.js](frontend/src/utils/formatters.test.js) (6 tests): Verifies `toDateInputValue`, `formatDate`, `getTodayDateInputValue`, and `validateJobForm` across `YYYY-MM-DD`, UTC `Z`, timezone offsets, and invalid inputs.
 
-### Job Applications
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/jobs` | Private | Create a job application owned by the authenticated user |
-| `GET` | `/api/jobs` | Private | List user's applications (`search`, `status`, `jobType`, `sortBy`, `order`, `page`, `limit`) |
-| `GET` | `/api/jobs/:id` | Private | Fetch a single owned application (`400` invalid ID, `403` forbidden, `404` missing) |
-| `PUT` | `/api/jobs/:id` | Private | Update an owned application |
-| `DELETE` | `/api/jobs/:id` | Private | Delete an owned application |
+### Automated Backend Integration Smoke Test (Checked In)
+- [backend/sample.test.js](backend/sample.test.js) (1 test): Sends live HTTP requests to `POST /api/auth/register`, `POST /api/jobs`, and `GET /api/jobs/:id` against `http://localhost:5001` and cleans up created records via Mongoose.
+- *Execution prerequisite:* Requires the local backend server running and valid MongoDB Atlas credentials in `backend/.env`. (Without valid local Atlas credentials, `POST /api/auth/register` returns `500`.)
 
-### Dashboard
-| Method | Endpoint | Access | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/dashboard/stats` | Private | Returns summary counts, status/job-type distributions, 6-month activity, and 5 recent applications |
+### Production Build & Live Health Verification
+- **Frontend Production Build:** `npm run build` in `frontend/` compiled `2,104` modules via `vite build` with exit code `0`.
+- **Live Backend Health Check:** `GET https://jobtrack-sa2c.onrender.com/api/health` verified returning HTTP `200` with `{"success":true,"message":"JobTrack API server is running","database":{"status":"connected","dbName":"vrukart_db"}}`.
+
+### Documented Scenario Report & Manual Testing
+- **18-Scenario Integration Report:** [docs/TESTING.md](docs/TESTING.md) documents `18 / 18` passing scenarios (`TC-01` through `TC-18`) covering auth, CRUD, search/filter/sort/pagination, dashboard aggregations, `401`/`403`/`400`/`503` error paths, security headers, and Vite dev routes, executed on December 17, 2026 via an external `test_all_18_scenarios.mjs` script (not stored in the repository).
+- **Manual UI Verification:** Application screens were walked through manually in the browser on `http://localhost:5173` (captured in [screenshots/](screenshots/)). Automated browser DOM/E2E tests (e.g., Playwright or Cypress) are not currently part of the repository.
 
 ---
 
-## Authentication & Security Details
+## 8. CodeZero and AI-Assisted Development Experience
 
-- **Password Security:** Passwords are hashed using `bcryptjs` (salt rounds `10`) in a Mongoose `pre('save')` hook; `password` uses `select: false` and is stripped in `toJSON`.
-- **JWT Authorization:** Protected routes require `Authorization: Bearer <token>`. Tokens are signed with `JWT_SECRET` from `backend/.env` with `7d` expiration.
-- **Per-User Data Isolation:** All queries and mutations on `/api/jobs` and `/api/dashboard/stats` filter by `req.user._id`, returning `403 Forbidden` if a user requests another user's application ID.
-- **API Hardening:** `X-Powered-By` disabled, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `100kb` JSON body limit, regex-escaped search inputs, HTTP/HTTPS URL validation on `jobUrl`/`profileImage`, and centralized error handling.
+The repository includes [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md), which documents **five planned activities** prepared for exploring and debugging JobTrack using the **Frigga Code0** VS Code extension:
+
+| # | Planned Code0 Activity | Target Area | Status in `docs/CODE0_USAGE.md` |
+| :-: | :--- | :--- | :--- |
+| 1 | Understanding Project Architecture | `frontend/` & `backend/` separation, env config, DB setup | Pending VS Code execution |
+| 2 | Understanding React Components & Relationships | `main.jsx`, `App.jsx`, `AuthContext`, route guards, pages | Pending VS Code execution |
+| 3 | Investigating Express API Request Flow | Middleware order (`protect`, `requireDbConnection`, `validateObjectId`, `errorHandler`) | Pending VS Code execution |
+| 4 | Understanding MongoDB Models & Database Operations | `User.js`, `JobApplication.js`, bcrypt hooks, indexes, aggregations | Pending VS Code execution |
+| 5 | Debugging & Investigating Application Errors | `401` token errors, `403` isolation, `503` DB outage, Axios network errors | Pending VS Code execution |
+
+### Current Verification Note
+- In [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md), **Actual Code0 Response**, **Independent Verification**, and **Final Outcome** for all five activities are currently marked `[Pending — To be completed after running Code0 in VS Code]`.
+- No completed Frigga Code0 audit transcripts (such as an authentication session preservation audit or a security/API reliability audit) are currently recorded in `docs/CODE0_USAGE.md` or the repository commit history.
+- To maintain strict assessment accuracy, completed Code0 outputs are not fabricated here; [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md) should be updated with real extension responses and independent code-level verification notes once executed in VS Code.
 
 ---
 
-## Testing & Code0 Documentation
+## 9. Development Decisions and Improvements
 
-- **Testing Report:** See [docs/TESTING.md](docs/TESTING.md) for all 18 test scenarios, HTTP status codes, and known limitations.
-- **Sample Integration Test:** With the backend running (`npm start`), execute `node --test backend/sample.test.js` to verify user registration, job creation, retrieval, and cleanup against MongoDB Atlas.
-- **Code0 Usage Plan:** See [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md) for the 5 planned Code0 exploration and debugging activities.
+Key engineering decisions observed in the implementation and commit history:
+
+- **Date and Timezone Consistency *(Implemented — commit `8881e6c`)*:**
+  - `JobApplication` defaults omitted `applicationDate` values to UTC midnight (`getDefaultUtcDate`) instead of local/clock timestamps.
+  - Both [backend/utils/validators.js](backend/utils/validators.js) and [frontend/src/utils/validators.js](frontend/src/utils/validators.js) validate calendar components (`isValidCalendarParts`) and strict regex patterns so impossible dates like `2026-02-31` or `2025-02-29` are rejected instead of silently rolling over.
+  - [frontend/src/utils/formatters.js](frontend/src/utils/formatters.js) formats date-only and UTC-midnight values in UTC (`{ utc: true }`) across `ApplicationForm`, `ApplicationTable`, `ApplicationDetailsModal`, and `RecentApplications` to prevent off-by-one-day shifts across client timezones.
+- **Authentication Session Preservation *(Implemented — commit `6a7836f` / PR #1)*:**
+  - [frontend/src/services/api.js](frontend/src/services/api.js) ignores `/auth/login` and `/auth/register` `401` responses when triggering `unauthorizedHandler` and serves as the single cleanup path for `401` responses on protected endpoints.
+  - [frontend/src/context/AuthContext.jsx](frontend/src/context/AuthContext.jsx) avoids re-clearing `jobtrack_token` on `401` and preserves the stored JWT and existing user state on transient non-`401` errors (network failures, timeouts, `403`, `500`, `503`).
+  - *Pending UI improvement:* On a fresh page load where `user` is not yet hydrated in memory (`isAuthenticated` is `false` until `/api/auth/me` succeeds), surfacing an explicit retryable offline/unavailable screen instead of redirecting to `/login` remains a future improvement.
+- **Input Validation *(Implemented)*:**
+  - Dual client/server validation enforces field lengths, required fields, `APPLICATION_STATUSES` and `JOB_TYPES` enums, HTTP/HTTPS URL schemes (`jobUrl`, `profileImage`), and `ObjectId` parameter format (`validateObjectId`).
+- **API Error Handling *(Implemented)*:**
+  - `requireDbConnection` returns `503` when Mongoose is disconnected while keeping `GET /api/health` operational for diagnostics.
+  - `errorMiddleware.js` translates malformed JSON, Mongoose `ValidationError`, `CastError`, duplicate keys (`409`), and JWT errors (`401`) into uniform `{ success: false, message }` payloads and suppresses internal `500` details in production.
+- **Security Hardening *(Implemented & Pending Recommendations)*:**
+  - *Implemented:* `bcryptjs` hashing (`salt` rounds `10`), `password` `select: false` + `toJSON` stripping, placeholder-secret rejection in `generateToken.js`, `CLIENT_URL` CORS allowlist, `X-Powered-By` disabled, `nosniff`/`DENY`/`Referrer-Policy` headers, `100kb` JSON limit, `escapeRegex` for search queries, and `findOwnedJob` ownership checks.
+  - *Pending Recommendations:* Rate limiting on `/api/auth/login` and `/api/auth/register`, `helmet` middleware, and token refresh/revocation support.
 
 ---
 
-## Screenshots
+## 10. Screenshots
+
+Captured from the running local workspace (`http://localhost:5173`):
 
 ### Dashboard Overview
 ![JobTrack Dashboard](screenshots/dashboard.jpg)
@@ -244,18 +295,81 @@ npm run build
 
 ---
 
-## Future Enhancements
+## 11. Project Structure
 
-- Profile update & password change endpoints (`PUT /api/auth/profile`)
-- Email verification and password reset flow
-- Export job applications to CSV
-- Interview reminder notifications and calendar integration
-- Resume/cover-letter attachment tracking
+```text
+JobTrack/
+├── backend/
+│   ├── config/
+│   │   └── db.js                        # MongoDB Atlas connection & status helper
+│   ├── controllers/
+│   │   ├── authController.js            # Register, login, getMe handlers
+│   │   ├── dashboardController.js       # MongoDB aggregation stats
+│   │   └── jobController.js             # Job CRUD, search, filter, sort, pagination, ownership
+│   ├── middleware/
+│   │   ├── authMiddleware.js            # JWT Bearer verification & active user check
+│   │   ├── dbMiddleware.js              # 503 guard when DB is disconnected
+│   │   ├── errorMiddleware.js           # 404 & centralized error responses
+│   │   └── validateObjectId.js          # ObjectId validation for :id routes
+│   ├── models/
+│   │   ├── JobApplication.js            # JobApplication schema & compound indexes
+│   │   └── User.js                      # User schema & bcrypt pre-save hook
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   ├── dashboardRoutes.js
+│   │   └── jobRoutes.js
+│   ├── utils/
+│   │   ├── dateValidation.test.js       # Date validation & schema unit tests (node:test)
+│   │   ├── generateToken.js             # JWT signing & secret validation
+│   │   └── validators.js                # Auth & job payload validators
+│   ├── .env.example
+│   ├── package.json
+│   ├── sample.test.js                   # Backend integration smoke test (node:test)
+│   └── server.js
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   │   ├── applications/            # ApplicationDetailsModal, ApplicationForm, ApplicationTable, FilterDropdown, SearchBar
+│   │   │   ├── common/                  # ConfirmationModal, EmptyState, ErrorMessage, FormInput, LoadingSpinner, Navbar, ProtectedRoute, PublicRoute, Sidebar, StatusBadge
+│   │   │   └── dashboard/               # DashboardCards, MonthlyActivityChart, RecentApplications, StatusDistributionChart
+│   │   ├── context/                     # AuthContext, ToastContext
+│   │   ├── hooks/                       # useAuth, useDebounce
+│   │   ├── layouts/                     # AuthLayout, MainLayout
+│   │   ├── pages/                       # Landing, Login, Register, Dashboard, Applications, AddApplication, EditApplication, Profile, NotFound
+│   │   ├── services/                    # api.js, authService.js, dashboardService.js, jobService.js
+│   │   ├── utils/
+│   │   │   ├── constants.js
+│   │   │   ├── formatters.js
+│   │   │   ├── formatters.test.js       # Date formatter & validator unit tests (node:test)
+│   │   │   └── validators.js
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+├── docs/
+│   ├── CODE0_USAGE.md                   # Planned Frigga Code0 VS Code activities
+│   └── TESTING.md                       # 18-scenario testing report
+├── screenshots/
+│   ├── add-application.jpg
+│   ├── applications.jpg
+│   ├── dashboard.jpg
+│   └── profile.jpg
+├── .gitignore
+└── README.md
+```
 
 ---
 
-## Contribution Guidelines
+## 12. Future Improvements (Not Yet Implemented)
 
-1. Fork the repository and create a feature branch (`git checkout -b feature/your-feature`).
-2. Keep frontend and backend concerns modular and never commit `.env` files or secrets.
-3. Run `npm run build` in `frontend/` and verify API checks before opening a pull request.
+- **Offline / Transient Startup Retry UI:** Surface a retryable connection-error state when initial `/api/auth/me` hydration fails due to a network or `503` error while a `jobtrack_token` is present in `localStorage`.
+- **Profile Editing & Password Management:** Add `PUT /api/auth/profile` and password change/reset flows.
+- **Email Verification & Account Recovery:** Add email verification tokens and forgot-password recovery.
+- **Auth Rate Limiting & Security Middleware:** Add `express-rate-limit` on `/api/auth/*` and `helmet` headers.
+- **Application Data Export & Reminders:** Add CSV/JSON export for tracked applications, interview reminder notifications, and resume/cover-letter attachment tracking.
+- **Expanded Automated Testing:** Add isolated API integration tests (using an in-memory or dedicated test database) and browser E2E tests (e.g., Playwright).
