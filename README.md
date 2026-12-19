@@ -237,20 +237,23 @@ Executed with `node --test backend/utils/dateValidation.test.js frontend/src/uti
 
 ## 8. CodeZero and AI-Assisted Development Experience
 
-The repository includes [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md), which documents **five planned activities** prepared for exploring and debugging JobTrack using the **Frigga Code0** VS Code extension:
+CodeZero (**Frigga Code0**) was used during development for two targeted activities, documented in detail in [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md). Exact verbatim CodeZero IDE prompt/response transcripts are not stored in the repository and are explicitly noted as unavailable rather than fabricated.
 
-| # | Planned Code0 Activity | Target Area | Status in `docs/CODE0_USAGE.md` |
-| :-: | :--- | :--- | :--- |
-| 1 | Understanding Project Architecture | `frontend/` & `backend/` separation, env config, DB setup | Pending VS Code execution |
-| 2 | Understanding React Components & Relationships | `main.jsx`, `App.jsx`, `AuthContext`, route guards, pages | Pending VS Code execution |
-| 3 | Investigating Express API Request Flow | Middleware order (`protect`, `requireDbConnection`, `validateObjectId`, `errorHandler`) | Pending VS Code execution |
-| 4 | Understanding MongoDB Models & Database Operations | `User.js`, `JobApplication.js`, bcrypt hooks, indexes, aggregations | Pending VS Code execution |
-| 5 | Debugging & Investigating Application Errors | `401` token errors, `403` isolation, `503` DB outage, Axios network errors | Pending VS Code execution |
+### Activity 1: Authentication Session Preservation Investigation and Implementation
+- **Problem:** In `AuthContext.getCurrentUser()`, catching any error during `/api/auth/me` session hydration previously cleared `jobtrack_token`, logging users out on transient network errors, timeouts, or `500`/`503` outages.
+- **CodeZero Assistance vs. Implementation:** CodeZero was used to investigate the interaction between [frontend/src/context/AuthContext.jsx](frontend/src/context/AuthContext.jsx) and [frontend/src/services/api.js](frontend/src/services/api.js) (verbatim response transcript unavailable). The resulting code change was authored and committed by the developer (`sai-1435`) in commit `6a7836f` on `fix/p2-preserve-auth-session` and merged via PR #1 (`2fc7998`).
+- **Independent Verification & Result:**
+  - Verified in [frontend/src/services/api.js](frontend/src/services/api.js) that the response interceptor is the single source of truth for HTTP `401` cleanup (excluding `/auth/login` and `/auth/register`) and leaves tokens intact on non-`401` or network errors.
+  - Verified in [frontend/src/context/AuthContext.jsx](frontend/src/context/AuthContext.jsx) that `getCurrentUser()` does not re-clear tokens on `401` and preserves `jobtrack_token` and existing user state across transient non-`401` errors (`403`, `500`, `503`, timeouts, network failures).
+  - Verified `npm run build` in `frontend/` passes cleanly (`2,104` modules) after PR #1. Automated unit/E2E tests mocking `AuthContext.getCurrentUser()` transient failure paths are not yet present in the repository.
 
-### Current Verification Note
-- In [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md), **Actual Code0 Response**, **Independent Verification**, and **Final Outcome** for all five activities are currently marked `[Pending — To be completed after running Code0 in VS Code]`.
-- No completed Frigga Code0 audit transcripts (such as an authentication session preservation audit or a security/API reliability audit) are currently recorded in `docs/CODE0_USAGE.md` or the repository commit history.
-- To maintain strict assessment accuracy, completed Code0 outputs are not fabricated here; [docs/CODE0_USAGE.md](docs/CODE0_USAGE.md) should be updated with real extension responses and independent code-level verification notes once executed in VS Code.
+### Activity 2: Security and API Reliability Audit
+- **Problem / Scope:** Auditing the Express middleware pipeline, validation rules, MongoDB readiness handling, and Axios error handling against unauthorized access, malformed inputs, and backend/database failure modes.
+- **CodeZero Assistance vs. Implementation:** CodeZero was used to conduct a security and API reliability audit of the backend and API client layers (verbatim audit transcript unavailable; CodeZero is credited strictly with audit/recommendations, not direct code authoring).
+- **Independent Verification & Result:**
+  - **Verified implemented controls:** `bcryptjs` (salt rounds `10`), `password` `select: false` + `toJSON` stripping, placeholder `JWT_SECRET` rejection, `accountStatus === 'active'` checks, disabled `X-Powered-By`, security headers (`nosniff`, `DENY`, `Referrer-Policy`), `CLIENT_URL` CORS allowlist, `100kb` JSON body limit, `validateObjectId`, `escapeRegex`, strict date/URL validation, `findOwnedJob` (`403`/`404`) ownership isolation, `requireDbConnection` (`503` guard), and centralized `errorMiddleware.js`.
+  - **Available test evidence:** `9/9` unit tests pass (`dateValidation.test.js`, `formatters.test.js`); [docs/TESTING.md](docs/TESTING.md) records `18/18` passing API/service scenarios (including `TC-14`–`TC-18` and `GET /api/health` security headers, run Dec 17, 2026 via an external script); and live `GET https://jobtrack-sa2c.onrender.com/api/health` returns `200` with `vrukart_db` connected.
+  - **Pending recommendations (not yet implemented):** Rate limiting on `/api/auth/login` and `/api/auth/register`, `helmet` middleware, and refresh-token / token revocation support.
 
 ---
 
@@ -352,7 +355,7 @@ JobTrack/
 │   ├── package.json
 │   └── vite.config.js
 ├── docs/
-│   ├── CODE0_USAGE.md                   # Planned Frigga Code0 VS Code activities
+│   ├── CODE0_USAGE.md                   # CodeZero (Code0) AI-assisted activities log
 │   └── TESTING.md                       # 18-scenario testing report
 ├── screenshots/
 │   ├── add-application.jpg
